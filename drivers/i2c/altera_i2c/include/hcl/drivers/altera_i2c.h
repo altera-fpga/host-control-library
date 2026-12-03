@@ -45,29 +45,14 @@ hcl_status hcl_altera_i2c_enable(hcl_altera_i2c* d);
 
 hcl_status hcl_altera_i2c_disable(hcl_altera_i2c* d);
 
-/* 16-bit big-endian register-addressed transfers. */
-hcl_status hcl_altera_i2c_write(hcl_altera_i2c* d,
-                                uint8_t address,
-                                uint8_t reg,
-                                uint8_t data);
-
-hcl_status hcl_altera_i2c_read(hcl_altera_i2c* d,
-                               uint8_t address,
-                               uint8_t reg,
-                               uint8_t* out_value);
-
-/* 16-bit register-addressed transfers. */
-hcl_status hcl_altera_i2c_write_extended(hcl_altera_i2c* d,
-                                         uint8_t address,
-                                         uint16_t reg,
-                                         uint8_t data);
-
-hcl_status hcl_altera_i2c_read_extended(hcl_altera_i2c* d,
-                                        uint8_t address,
-                                        uint16_t reg,
-                                        uint8_t* out_value);
-
 hcl_status hcl_altera_i2c_wait_busy(hcl_altera_i2c* d);
+
+hcl_status hcl_altera_i2c_transfer(hcl_altera_i2c* d,
+                                   uint8_t address,
+                                   const uint8_t* write_data,
+                                   size_t write_length,
+                                   uint8_t* read_data,
+                                   size_t read_length);
 
 #ifdef __cplusplus
 }

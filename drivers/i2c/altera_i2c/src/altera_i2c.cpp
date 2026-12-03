@@ -58,28 +58,14 @@ hcl::Status AlteraI2C::wait_busy() {
         hcl_altera_i2c_wait_busy(static_cast<hcl_altera_i2c*>(driver_->context)));
 }
 
-hcl::Status AlteraI2C::write(std::uint8_t address, std::uint8_t reg, std::uint8_t data) {
-    return hcl::StatusHelper::to_status(
-        hcl_i2c_write(driver_, address, reg, data));
-}
-
-hcl::Result<std::uint8_t> AlteraI2C::read(std::uint8_t address, std::uint8_t reg) {
-    std::uint8_t value = 0u;
-    return hcl::StatusHelper::to_result(
-        hcl_i2c_read(driver_, address, reg, &value), value);
-}
-
-hcl::Status AlteraI2C::write_extended(std::uint8_t address,
-                                      std::uint16_t reg,
-                                      std::uint8_t data) {
-    return hcl::StatusHelper::to_status(
-        hcl_i2c_write_extended(driver_, address, reg, data));
-}
-
-hcl::Result<std::uint8_t> AlteraI2C::read_extended(std::uint8_t address, std::uint16_t reg) {
-    std::uint8_t value = 0u;
-    return hcl::StatusHelper::to_result(
-        hcl_i2c_read_extended(driver_, address, reg, &value), value);
+hcl::Status AlteraI2C::transfer(std::uint8_t address,
+                                const std::uint8_t* write_data,
+                                std::size_t write_length,
+                                std::uint8_t* read_data,
+                                std::size_t read_length) {
+    return hcl::StatusHelper::to_status(hcl_i2c_transfer(driver_, address,
+                                                         write_data, write_length,
+                                                         read_data, read_length));
 }
 
 }  // namespace hcl::drivers

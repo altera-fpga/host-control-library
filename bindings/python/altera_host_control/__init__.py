@@ -15,6 +15,7 @@
 
 from .core import (
     I2C,
+    I2CRegAddrMode,
     Operation,
     OperationType,
     RegisterContext,
@@ -42,6 +43,7 @@ except ImportError:
 core_exports = [
     "HololinkRegisterTransport",
     "I2C",
+    "I2CRegAddrMode",
     "Operation",
     "OperationType",
     "RegisterContext",

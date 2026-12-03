@@ -34,7 +34,11 @@ import argparse
 import sys
 from typing import Any
 
-from altera_host_control import RegisterContext, RegisterInterface, UdpRegisterTransport
+from altera_host_control import (
+    I2CRegAddrMode,
+    RegisterInterface,
+    UdpRegisterTransport,
+)
 from altera_host_control.drivers import AlteraI2C
 
 
@@ -125,26 +129,26 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def read_register(driver: Any, args: argparse.Namespace) -> int:
-    extended = args.register16 is not None
-    reg = args.register16 if extended else args.register
-    if extended:
-        result = driver.read_extended(args.address, reg)
-    else:
-        result = driver.read(args.address, reg)
-
+    reg = args.register16 if args.register16 is not None else args.register
+    mode = (
+        I2CRegAddrMode.16BIT_BE
+        if args.register16 is not None
+        else I2CRegAddrMode.8BIT
+    )
+    result = driver.read(args.address, reg, mode, 1)
     if not result.ok():
         raise RuntimeError(f"Read failed: {result.status.code}")
-    return int(result.value)
+    return int(result.value[0])
 
 
 def write_register(driver: Any, args: argparse.Namespace) -> None:
-    extended = args.register16 is not None
-    reg = args.register16 if extended else args.register
-    if extended:
-        status = driver.write_extended(args.address, reg, args.value)
-    else:
-        status = driver.write(args.address, reg, args.value)
-
+    reg = args.register16 if args.register16 is not None else args.register
+    mode = (
+        I2CRegAddrMode.16BIT_BE
+        if args.register16 is not None
+        else I2CRegAddrMode.8BIT
+    )
+    status = driver.write(args.address, reg, mode, [args.value])
     if not status.ok():
         raise RuntimeError(f"Write failed: {status.code}")
 

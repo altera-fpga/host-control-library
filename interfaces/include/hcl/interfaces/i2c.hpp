@@ -18,6 +18,7 @@
 #pragma once
 
 #include <cstdint>
+#include <vector>
 
 #include "hcl/interfaces/i2c.h"
 #include "hcl/register_interface_common.hpp"
@@ -31,10 +32,44 @@ public:
     [[nodiscard]] virtual hcl_i2c* c_driver() const = 0;
 
     virtual hcl::Status init() = 0;
-    virtual hcl::Status write(std::uint8_t address, std::uint8_t reg, std::uint8_t data) = 0;
-    virtual hcl::Result<std::uint8_t> read(std::uint8_t address, std::uint8_t reg) = 0;
-    virtual hcl::Status write_extended(std::uint8_t address, std::uint16_t reg, std::uint8_t data) = 0;
-    virtual hcl::Result<std::uint8_t> read_extended(std::uint8_t address, std::uint16_t reg) = 0;
+
+    virtual hcl::Status transfer(std::uint8_t address,
+                                 const std::uint8_t* write_data,
+                                 std::size_t write_length,
+                                 std::uint8_t* read_data,
+                                 std::size_t read_length) = 0;
+
+    hcl::Status write(std::uint8_t address,
+                      std::uint16_t reg,
+                      hcl_i2c_reg_addr_mode reg_addr_mode,
+                      const std::uint8_t* data,
+                      std::size_t data_length) {
+        return hcl::StatusHelper::to_status(hcl_i2c_write(c_driver(), address, reg,
+                                                          reg_addr_mode, data, data_length));
+    }
+
+    [[nodiscard]] hcl::Result<std::vector<std::uint8_t>> read(std::uint8_t address,
+                                                              std::uint16_t reg,
+                                                              hcl_i2c_reg_addr_mode reg_addr_mode,
+                                                              std::size_t data_length) {
+        std::vector<std::uint8_t> value(data_length);
+        hcl_status status = hcl_i2c_read(c_driver(), address, reg, reg_addr_mode,
+                                         value.data(), value.size());
+        return hcl::StatusHelper::to_result(status, std::move(value));
+    }
+
+    [[nodiscard]] hcl::Result<std::vector<std::uint8_t>> write_read(std::uint8_t address,
+                                                                    std::uint16_t reg,
+                                                                    hcl_i2c_reg_addr_mode reg_addr_mode,
+                                                                    const std::uint8_t* write_data,
+                                                                    std::size_t write_length,
+                                                                    std::size_t read_length) {
+        std::vector<std::uint8_t> value(read_length);
+        hcl_status status = hcl_i2c_write_read(c_driver(), address, reg, reg_addr_mode,
+                                               write_data, write_length,
+                                               value.data(), value.size());
+        return hcl::StatusHelper::to_result(status, std::move(value));
+    }
 };
 
 }  // namespace hcl::interfaces

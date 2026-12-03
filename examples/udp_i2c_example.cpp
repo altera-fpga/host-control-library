@@ -216,55 +216,43 @@ int main(int argc, char** argv) {
     }
 
     if (config.write) {
+        hcl::Status status;
         if (config.register16.has_value()) {
-            const hcl::Status status = driver->write_extended(config.address, *config.register16, config.value);
-            if (!status.ok()) {
-                std::cerr << "Write failed: " << status_name(status.code) << '\n';
-                transport->disconnect();
-                return EXIT_FAILURE;
-            }
-            std::cout << "Wrote 0x" << std::hex << std::uppercase << static_cast<int>(config.value)
-                      << " to I2C 0x" << static_cast<int>(config.address)
-                      << ", register 0x" << *config.register16 << '\n';
+            status = driver->write(config.address, *config.register16,
+                                   HCL_I2C_REG_ADDR_16BIT_BE,
+                                   &config.value, 1u);
         } else {
-            const hcl::Status status = driver->write(config.address, config.register8, config.value);
-            if (!status.ok()) {
-                std::cerr << "Write failed: " << status_name(status.code) << '\n';
-                transport->disconnect();
-                return EXIT_FAILURE;
-            }
-            std::cout << "Wrote 0x" << std::hex << std::uppercase << static_cast<int>(config.value)
-                      << " to I2C 0x" << static_cast<int>(config.address)
-                      << ", register 0x" << static_cast<int>(config.register8) << '\n';
+            status = driver->write(config.address, config.register8,
+                                   HCL_I2C_REG_ADDR_8BIT,
+                                   &config.value, 1u);
+        }
+        if (!status.ok()) {
+            std::cerr << "Write failed: " << status_name(status.code) << '\n';
+            transport->disconnect();
+            return EXIT_FAILURE;
         }
         transport->disconnect();
         return EXIT_SUCCESS;
     }
 
-    std::uint8_t value = 0u;
+    hcl::Result<std::vector<std::uint8_t>> read_result;
     if (config.register16.has_value()) {
-        const auto result = driver->read_extended(config.address, *config.register16);
-        if (!result.ok()) {
-            std::cerr << "Read failed: " << status_name(result.status.code) << '\n';
-            transport->disconnect();
-            return EXIT_FAILURE;
-        }
-        value = result.value;
-        std::cout << "Read 0x" << std::hex << std::uppercase << static_cast<int>(value)
-                  << " from I2C 0x" << static_cast<int>(config.address)
-                  << ", register 0x" << *config.register16 << '\n';
+        read_result = driver->read(config.address, *config.register16,
+                                   HCL_I2C_REG_ADDR_16BIT_BE, 1u);
     } else {
-        const auto result = driver->read(config.address, config.register8);
-        if (!result.ok()) {
-            std::cerr << "Read failed: " << status_name(result.status.code) << '\n';
-            transport->disconnect();
-            return EXIT_FAILURE;
-        }
-        value = result.value;
-        std::cout << "Read 0x" << std::hex << std::uppercase << static_cast<int>(value)
-                  << " from I2C 0x" << static_cast<int>(config.address)
-                  << ", register 0x" << static_cast<int>(config.register8) << '\n';
+        read_result = driver->read(config.address, config.register8,
+                                   HCL_I2C_REG_ADDR_8BIT, 1u);
     }
+    if (!read_result.ok() || read_result.value.empty()) {
+        std::cerr << "Read failed: " << status_name(read_result.status.code) << '\n';
+        transport->disconnect();
+        return EXIT_FAILURE;
+    }
+    const std::uint8_t value = read_result.value[0];
+
+    std::cout << "Read 0x" << std::hex << std::uppercase << static_cast<int>(value)
+              << " from I2C 0x" << static_cast<int>(config.address)
+              << ", register 0x" << describe_register(config) << '\n';
 
     transport->disconnect();
     return EXIT_SUCCESS;

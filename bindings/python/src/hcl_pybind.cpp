@@ -27,6 +27,7 @@
 #include <pybind11/stl.h>
 
 #include "hcl/pybind_helpers.h"
+#include "hcl/pybind_i2c.h"
 #include "hcl/register_interface.h"
 #include "hcl/register_interface.hpp"
 #include "hcl/register_transport.h"
@@ -57,6 +58,7 @@ using hcl::pybind::to_hcl_register_context;
 using hcl::pybind::to_hcl_status;
 using hcl::pybind::to_pb_register_context;
 using hcl::pybind::to_pb_status;
+using hcl::pybind::PyI2CMixin;
 
 struct HclPyOperation {
     hcl_register_operation_type operation{HCL_REGISTER_OP_READ32};
@@ -283,57 +285,25 @@ private:
     hcl_register_interface* handle_;
 };
 
-class PyI2C {
+class PyI2C : public PyI2CMixin {
 public:
-    explicit PyI2C(hcl_i2c* handle) : handle_(handle) {
-        if (handle_ == nullptr) {
+    explicit PyI2C(hcl_i2c* handle)
+        : PyI2CMixin(handle) {
+        if (i2c_handle() == nullptr) {
             throw std::invalid_argument("i2c handle must not be null");
         }
     }
 
     ~PyI2C() {
-        if (handle_ != nullptr) {
-            hcl_i2c_destroy(handle_);
+        if (i2c_handle() != nullptr) {
+            hcl_i2c_destroy(i2c_handle());
             handle_ = nullptr;
         }
     }
 
     [[nodiscard]] std::uintptr_t _handle_address() const {
-        return reinterpret_cast<std::uintptr_t>(handle_);
+        return handle_address();
     }
-
-    HclPyStatus init() {
-        return to_pb_status(hcl_i2c_init(handle_));
-    }
-
-    HclPyStatus write(std::uint8_t address, std::uint8_t reg, std::uint8_t data) {
-        return to_pb_status(hcl_i2c_write(handle_, address, reg, data));
-    }
-
-    HclPyResult read(std::uint8_t address, std::uint8_t reg) {
-        HclPyResult result{};
-        std::uint8_t value = 0u;
-        const hcl_status status = hcl_i2c_read(handle_, address, reg, &value);
-        result.status = to_pb_status(status);
-        result.value = static_cast<std::uint32_t>(value);
-        return result;
-    }
-
-    HclPyStatus write_extended(std::uint8_t address, std::uint16_t reg, std::uint8_t data) {
-        return to_pb_status(hcl_i2c_write_extended(handle_, address, reg, data));
-    }
-
-    HclPyResult read_extended(std::uint8_t address, std::uint16_t reg) {
-        HclPyResult result{};
-        std::uint8_t value = 0u;
-        const hcl_status status = hcl_i2c_read_extended(handle_, address, reg, &value);
-        result.status = to_pb_status(status);
-        result.value = static_cast<std::uint32_t>(value);
-        return result;
-    }
-
-private:
-    hcl_i2c* handle_{nullptr};
 };
 
 #if defined(HCL_PYTHON_HAS_HOLOLINK)
@@ -531,6 +501,12 @@ PYBIND11_MODULE(core, m) {
         .value("WRITE32", HCL_REGISTER_OP_WRITE32)
         .export_values();
 
+    py::enum_<hcl_i2c_reg_addr_mode>(m, "I2CRegAddrMode")
+        .value("8BIT", HCL_I2C_REG_ADDR_8BIT)
+        .value("16BIT_LE", HCL_I2C_REG_ADDR_16BIT_LE)
+        .value("16BIT_BE", HCL_I2C_REG_ADDR_16BIT_BE)
+        .export_values();
+
     py::class_<HclPyRegisterContext>(m, "RegisterContext")
         .def(py::init<>())
         .def_readwrite("base_address", &HclPyRegisterContext::base_address)
@@ -621,21 +597,16 @@ PYBIND11_MODULE(core, m) {
             }),
             py::arg("handle"))
         .def("_handle", &PyI2C::_handle_address)
-        .def("init", &PyI2C::init)
-        .def("write", &PyI2C::write,
-            py::arg("address"),
-            py::arg("reg"),
-            py::arg("data"))
-        .def("read", &PyI2C::read,
-            py::arg("address"),
-            py::arg("reg"))
-        .def("write_extended", &PyI2C::write_extended,
-            py::arg("address"),
-            py::arg("reg"),
-            py::arg("data"))
-        .def("read_extended", &PyI2C::read_extended,
-            py::arg("address"),
-            py::arg("reg"));
+        .def("init", &PyI2CMixin::init)
+        .def("transfer", &PyI2CMixin::transfer,
+             py::arg("address"), py::arg("write_data") = py::none(), py::arg("read_data") = py::none())
+        .def("write", &PyI2CMixin::write,
+             py::arg("address"), py::arg("reg"), py::arg("reg_addr_mode"), py::arg("data") = py::none())
+        .def("read", &PyI2CMixin::read,
+             py::arg("address"), py::arg("reg"), py::arg("reg_addr_mode"), py::arg("data_length") = 1u)
+        .def("write_read", &PyI2CMixin::write_read,
+             py::arg("address"), py::arg("reg"), py::arg("reg_addr_mode"),
+             py::arg("write_data") = py::none(), py::arg("read_length") = 1u);
 
     py::class_<PyRegisterInterface, std::shared_ptr<PyRegisterInterface>>(m, "RegisterInterface")
         .def("_handle", &PyRegisterInterface::_handle_address)

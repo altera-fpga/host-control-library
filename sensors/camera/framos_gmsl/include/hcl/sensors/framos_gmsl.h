@@ -38,20 +38,6 @@ void hcl_framos_gmsl_destroy(hcl_framos_gmsl* sensor);
 
 hcl_status hcl_framos_gmsl_init(hcl_framos_gmsl* sensor);
 
-hcl_status hcl_framos_gmsl_read_register(hcl_framos_gmsl* sensor,
-                                         uint8_t device_address,
-                                         uint16_t reg,
-                                         uint8_t* out_value);
-
-hcl_status hcl_framos_gmsl_write_register(hcl_framos_gmsl* sensor,
-                                          uint8_t device_address,
-                                          uint16_t reg,
-                                          uint8_t data);
-
-hcl_status hcl_framos_gmsl_write_gpio_register(hcl_framos_gmsl* sensor,
-                                               uint8_t reg,
-                                               uint8_t data);
-
 #ifdef __cplusplus
 }
 #endif

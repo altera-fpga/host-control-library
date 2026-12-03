@@ -36,12 +36,8 @@ public:
     ~FramosGmsl();
 
     hcl::Status init();
-    hcl::Result<std::uint8_t> read_register(std::uint8_t device_address, std::uint16_t reg);
-    hcl::Status write_register(std::uint8_t device_address, std::uint16_t reg, std::uint8_t data);
-    hcl::Status write_gpio_register(std::uint8_t reg, std::uint8_t data);
 
 private:
-    std::shared_ptr<hcl::interfaces::I2C> i2c_;
     hcl_framos_gmsl* sensor_;
 };
 

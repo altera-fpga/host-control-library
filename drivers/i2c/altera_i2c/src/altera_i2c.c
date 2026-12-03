@@ -85,40 +85,31 @@ static hcl_status vtable_init(hcl_i2c* i2c) {
     return hcl_altera_i2c_init((hcl_altera_i2c*)i2c->context);
 }
 
-static hcl_status vtable_write(hcl_i2c* i2c,
-                               uint8_t address,
-                               uint8_t reg,
-                               uint8_t data) {
-    return hcl_altera_i2c_write((hcl_altera_i2c*)i2c->context, address, reg, data);
-}
+static hcl_status vtable_transfer(hcl_i2c* i2c,
+                                  uint8_t address,
+                                  const uint8_t* write_data,
+                                  size_t write_length,
+                                  uint8_t* read_data,
+                                  size_t read_length) {
+    hcl_altera_i2c* d = (hcl_altera_i2c*)i2c->context;
+    hcl_status status = hcl_status_error(HCL_STATUS_INTERNAL_ERROR, NULL);
 
-static hcl_status vtable_read(hcl_i2c* i2c,
-                              uint8_t address,
-                              uint8_t reg,
-                              uint8_t* out_value) {
-    return hcl_altera_i2c_read((hcl_altera_i2c*)i2c->context, address, reg, out_value);
-}
+    for (unsigned int attempt = 0u; attempt < 10u; ++attempt) {
+        status = hcl_altera_i2c_transfer(d, address, write_data, write_length,
+                                         read_data, read_length);
+        if (hcl_status_is_ok(&status)) {
+            return status;
+        }
 
-static hcl_status vtable_write_extended(hcl_i2c* i2c,
-                                        uint8_t address,
-                                        uint16_t reg,
-                                        uint8_t data) {
-    return hcl_altera_i2c_write_extended((hcl_altera_i2c*)i2c->context, address, reg, data);
-}
+        hcl_delay_ms(1u);
+    }
 
-static hcl_status vtable_read_extended(hcl_i2c* i2c,
-                                       uint8_t address,
-                                       uint16_t reg,
-                                       uint8_t* out_value) {
-    return hcl_altera_i2c_read_extended((hcl_altera_i2c*)i2c->context, address, reg, out_value);
+    return status;
 }
 
 static const hcl_i2c_interface vtable = {
     .init = vtable_init,
-    .write = vtable_write,
-    .read = vtable_read,
-    .write_extended = vtable_write_extended,
-    .read_extended = vtable_read_extended,
+    .transfer = vtable_transfer,
 };
 
 hcl_i2c* hcl_altera_i2c_create(hcl_register_interface* reg,
@@ -229,154 +220,6 @@ hcl_status hcl_altera_i2c_disable(hcl_altera_i2c* d) {
     return execute(d, ops, sizeof(ops) / sizeof(ops[0]));
 }
 
-hcl_status hcl_altera_i2c_write(hcl_altera_i2c* d,
-                                uint8_t address,
-                                uint8_t reg,
-                                uint8_t data) {
-    if (d == NULL) {
-        return hcl_status_error(HCL_STATUS_INVALID_ARGUMENT, NULL);
-    }
-
-    hcl_status status;
-
-    if (d->reinit) {
-        status = hcl_altera_i2c_enable(d);
-        if (!hcl_status_is_ok(&status)) { return status; }
-    }
-
-    status = hcl_altera_i2c_wait_busy(d);
-    if (!hcl_status_is_ok(&status)) { return status; }
-
-    const uint32_t addr_word = ((uint32_t)address << 1u) | HCL_I2C_WRITE_FLAG | HCL_I2C_START_FLAG;
-    hcl_register_operation ops[] = {
-        {HCL_REGISTER_OP_WRITE32, d->base_address, HCL_I2C_REG_TFR_CMD, addr_word, 0u, HCL_STATUS_OK},
-        {HCL_REGISTER_OP_WRITE32, d->base_address, HCL_I2C_REG_TFR_CMD, (uint32_t)reg, 0u, HCL_STATUS_OK},
-        {HCL_REGISTER_OP_WRITE32, d->base_address, HCL_I2C_REG_TFR_CMD, (uint32_t)data | HCL_I2C_STOP_FLAG, 0u, HCL_STATUS_OK},
-    };
-    status = execute(d, ops, sizeof(ops) / sizeof(ops[0]));
-    if (!hcl_status_is_ok(&status)) { return status; }
-
-    return hcl_altera_i2c_wait_busy(d);
-}
-
-hcl_status hcl_altera_i2c_read(hcl_altera_i2c* d,
-                               uint8_t address,
-                               uint8_t reg,
-                               uint8_t* out_value) {
-    if (d == NULL || out_value == NULL) {
-        return hcl_status_error(HCL_STATUS_INVALID_ARGUMENT, NULL);
-    }
-
-    hcl_status status;
-
-    if (d->reinit) {
-        status = hcl_altera_i2c_enable(d);
-        if (!hcl_status_is_ok(&status)) { return status; }
-    }
-
-    status = hcl_altera_i2c_wait_busy(d);
-    if (!hcl_status_is_ok(&status)) { return status; }
-
-    const uint32_t addr_word = ((uint32_t)address << 1u) | HCL_I2C_WRITE_FLAG | HCL_I2C_START_FLAG;
-    const uint32_t read_addr_word = ((uint32_t)address << 1u) | HCL_I2C_READ_FLAG | HCL_I2C_START_FLAG;
-    hcl_register_operation ops[] = {
-        {HCL_REGISTER_OP_WRITE32, d->base_address, HCL_I2C_REG_TFR_CMD, addr_word, 0u, HCL_STATUS_OK},
-        {HCL_REGISTER_OP_WRITE32, d->base_address, HCL_I2C_REG_TFR_CMD, (uint32_t)reg, 0u, HCL_STATUS_OK},
-        {HCL_REGISTER_OP_WRITE32, d->base_address, HCL_I2C_REG_TFR_CMD, read_addr_word, 0u, HCL_STATUS_OK},
-        {HCL_REGISTER_OP_WRITE32, d->base_address, HCL_I2C_REG_TFR_CMD, HCL_I2C_STOP_FLAG, 0u, HCL_STATUS_OK},
-    };
-    status = execute(d, ops, sizeof(ops) / sizeof(ops[0]));
-    if (!hcl_status_is_ok(&status)) { return status; }
-
-    status = hcl_altera_i2c_wait_busy(d);
-    if (!hcl_status_is_ok(&status)) { return status; }
-
-    status = wait_rx_data_ready(d);
-    if (!hcl_status_is_ok(&status)) { return status; }
-
-    uint32_t rx = 0u;
-    status = read_reg(d, HCL_I2C_REG_RX_DATA, &rx);
-    if (!hcl_status_is_ok(&status)) { return status; }
-
-    *out_value = (uint8_t)rx;
-    return hcl_status_ok();
-}
-
-hcl_status hcl_altera_i2c_write_extended(hcl_altera_i2c* d,
-                                         uint8_t address,
-                                         uint16_t reg,
-                                         uint8_t data) {
-    if (d == NULL) {
-        return hcl_status_error(HCL_STATUS_INVALID_ARGUMENT, NULL);
-    }
-
-    hcl_status status;
-
-    if (d->reinit) {
-        status = hcl_altera_i2c_enable(d);
-        if (!hcl_status_is_ok(&status)) { return status; }
-    }
-
-    status = hcl_altera_i2c_wait_busy(d);
-    if (!hcl_status_is_ok(&status)) { return status; }
-
-    const uint32_t addr_word = ((uint32_t)address << 1u) | HCL_I2C_WRITE_FLAG | HCL_I2C_START_FLAG;
-    hcl_register_operation ops[] = {
-        {HCL_REGISTER_OP_WRITE32, d->base_address, HCL_I2C_REG_TFR_CMD, addr_word, 0u, HCL_STATUS_OK},
-        {HCL_REGISTER_OP_WRITE32, d->base_address, HCL_I2C_REG_TFR_CMD, ((uint32_t)reg >> 8u) & 0xFFu, 0u, HCL_STATUS_OK},
-        {HCL_REGISTER_OP_WRITE32, d->base_address, HCL_I2C_REG_TFR_CMD, (uint32_t)reg & 0xFFu, 0u, HCL_STATUS_OK},
-        {HCL_REGISTER_OP_WRITE32, d->base_address, HCL_I2C_REG_TFR_CMD, (uint32_t)data | HCL_I2C_STOP_FLAG, 0u, HCL_STATUS_OK},
-    };
-    status = execute(d, ops, sizeof(ops) / sizeof(ops[0]));
-    if (!hcl_status_is_ok(&status)) { return status; }
-
-    return hcl_altera_i2c_wait_busy(d);
-}
-
-hcl_status hcl_altera_i2c_read_extended(hcl_altera_i2c* d,
-                                        uint8_t address,
-                                        uint16_t reg,
-                                        uint8_t* out_value) {
-    if (d == NULL || out_value == NULL) {
-        return hcl_status_error(HCL_STATUS_INVALID_ARGUMENT, NULL);
-    }
-
-    hcl_status status;
-
-    if (d->reinit) {
-        status = hcl_altera_i2c_enable(d);
-        if (!hcl_status_is_ok(&status)) { return status; }
-    }
-
-    status = hcl_altera_i2c_wait_busy(d);
-    if (!hcl_status_is_ok(&status)) { return status; }
-
-    const uint32_t addr_word = ((uint32_t)address << 1u) | HCL_I2C_WRITE_FLAG | HCL_I2C_START_FLAG;
-    const uint32_t read_addr_word = ((uint32_t)address << 1u) | HCL_I2C_READ_FLAG | HCL_I2C_START_FLAG;
-    hcl_register_operation ops[] = {
-        {HCL_REGISTER_OP_WRITE32, d->base_address, HCL_I2C_REG_TFR_CMD, addr_word, 0u, HCL_STATUS_OK},
-        {HCL_REGISTER_OP_WRITE32, d->base_address, HCL_I2C_REG_TFR_CMD, ((uint32_t)reg >> 8u) & 0xFFu, 0u, HCL_STATUS_OK},
-        {HCL_REGISTER_OP_WRITE32, d->base_address, HCL_I2C_REG_TFR_CMD, (uint32_t)reg & 0xFFu, 0u, HCL_STATUS_OK},
-        {HCL_REGISTER_OP_WRITE32, d->base_address, HCL_I2C_REG_TFR_CMD, read_addr_word, 0u, HCL_STATUS_OK},
-        {HCL_REGISTER_OP_WRITE32, d->base_address, HCL_I2C_REG_TFR_CMD, HCL_I2C_STOP_FLAG, 0u, HCL_STATUS_OK},
-    };
-    status = execute(d, ops, sizeof(ops) / sizeof(ops[0]));
-    if (!hcl_status_is_ok(&status)) { return status; }
-
-    status = hcl_altera_i2c_wait_busy(d);
-    if (!hcl_status_is_ok(&status)) { return status; }
-
-    status = wait_rx_data_ready(d);
-    if (!hcl_status_is_ok(&status)) { return status; }
-
-    uint32_t rx = 0u;
-    status = read_reg(d, HCL_I2C_REG_RX_DATA, &rx);
-    if (!hcl_status_is_ok(&status)) { return status; }
-
-    *out_value = (uint8_t)rx;
-    return hcl_status_ok();
-}
-
 hcl_status hcl_altera_i2c_wait_busy(hcl_altera_i2c* d) {
     if (d == NULL) {
         return hcl_status_error(HCL_STATUS_INVALID_ARGUMENT, NULL);
@@ -409,4 +252,86 @@ hcl_status hcl_altera_i2c_wait_busy(hcl_altera_i2c* d) {
 
     d->reinit = true;
     return hcl_status_error(HCL_STATUS_TIMEOUT, NULL);
+}
+
+hcl_status hcl_altera_i2c_transfer(hcl_altera_i2c* d,
+                                   uint8_t address,
+                                   const uint8_t* write_data,
+                                   size_t write_length,
+                                   uint8_t* read_data,
+                                   size_t read_length) {
+    if (d == NULL ||
+        (write_data == NULL && write_length != 0u) ||
+        (read_data == NULL && read_length != 0u)) {
+        return hcl_status_error(HCL_STATUS_INVALID_ARGUMENT, NULL);
+    }
+
+    hcl_status status;
+    if (d->reinit) {
+        status = hcl_altera_i2c_enable(d);
+        if (!hcl_status_is_ok(&status)) return status;
+    }
+
+    status = hcl_altera_i2c_wait_busy(d);
+    if (!hcl_status_is_ok(&status)) return status;
+
+    const size_t op_count = 1u + write_length +
+                            (read_length != 0u ? read_length + 1u : 0u);
+    hcl_register_operation* ops = (hcl_register_operation*)calloc(op_count, sizeof(*ops));
+    if (ops == NULL) return hcl_status_error(HCL_STATUS_ALLOCATION_FAILED, NULL);
+
+    size_t index = 0u;
+    const uint32_t addr_word = ((uint32_t)address << 1u) |
+                               HCL_I2C_WRITE_FLAG | HCL_I2C_START_FLAG;
+    ops[index++] = (hcl_register_operation){HCL_REGISTER_OP_WRITE32, d->base_address,
+                                            HCL_I2C_REG_TFR_CMD, addr_word, 0u,
+                                            HCL_STATUS_OK};
+
+    if (write_length != 0u) {
+        for (size_t i = 0u; i < write_length; ++i) {
+            uint32_t value = write_data[i];
+            if (read_length == 0u && i == write_length - 1u) {
+                value |= HCL_I2C_STOP_FLAG;
+            }
+            ops[index++] = (hcl_register_operation){HCL_REGISTER_OP_WRITE32,
+                                                    d->base_address,
+                                                    HCL_I2C_REG_TFR_CMD,
+                                                    value, 0u, HCL_STATUS_OK};
+        }
+    }
+
+    if (read_length != 0u) {
+        const uint32_t read_addr_word = ((uint32_t)address << 1u) |
+                                        HCL_I2C_READ_FLAG | HCL_I2C_START_FLAG;
+        ops[index++] = (hcl_register_operation){HCL_REGISTER_OP_WRITE32, d->base_address,
+                                                HCL_I2C_REG_TFR_CMD, read_addr_word,
+                                                0u, HCL_STATUS_OK};
+
+        for (size_t i = 0u; i < read_length; ++i) {
+            uint32_t value = (i == read_length - 1u) ? HCL_I2C_STOP_FLAG : 0u;
+            ops[index++] = (hcl_register_operation){HCL_REGISTER_OP_WRITE32,
+                                                    d->base_address,
+                                                    HCL_I2C_REG_TFR_CMD,
+                                                    value, 0u, HCL_STATUS_OK};
+        }
+    }
+
+    status = execute(d, ops, index);
+    free(ops);
+    if (!hcl_status_is_ok(&status)) return status;
+
+    status = hcl_altera_i2c_wait_busy(d);
+    if (!hcl_status_is_ok(&status)) return status;
+
+    for (size_t i = 0u; i < read_length; ++i) {
+        status = wait_rx_data_ready(d);
+        if (!hcl_status_is_ok(&status)) return status;
+
+        uint32_t rx = 0u;
+        status = read_reg(d, HCL_I2C_REG_RX_DATA, &rx);
+        if (!hcl_status_is_ok(&status)) return status;
+        read_data[i] = (uint8_t)rx;
+    }
+
+    return hcl_status_ok();
 }

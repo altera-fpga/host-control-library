@@ -45,10 +45,11 @@ public:
     hcl::Status enable();
     hcl::Status disable();
 
-    hcl::Status write(std::uint8_t address, std::uint8_t reg, std::uint8_t data) override;
-    hcl::Result<std::uint8_t> read(std::uint8_t address, std::uint8_t reg) override;
-    hcl::Status write_extended(std::uint8_t address, std::uint16_t reg, std::uint8_t data) override;
-    hcl::Result<std::uint8_t> read_extended(std::uint8_t address, std::uint16_t reg) override;
+    hcl::Status transfer(std::uint8_t address,
+                         const std::uint8_t* write_data,
+                         std::size_t write_length,
+                         std::uint8_t* read_data,
+                         std::size_t read_length) override;
 
     hcl::Status wait_busy();
 

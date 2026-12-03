@@ -25,7 +25,6 @@
 #include "hcl/sensors/imx678_modes.h"
 
 
-#define IMX678_RETRY_ATTEMPTS 3u
 #define IMX678_MAX_GAIN_DEC 240u
 #define IMX678_MAX_GAIN_DB 72u
 #define IMX678_GAIN_RATIO (IMX678_MAX_GAIN_DB * 10u / IMX678_MAX_GAIN_DEC)
@@ -40,45 +39,23 @@ struct hcl_imx678 {
 static hcl_status read_register(hcl_imx678* sensor,
                                 uint16_t reg,
                                 uint8_t* out_value) {
-    hcl_status status = hcl_status_ok();
-    uint32_t attempt = 0u;
-
     if (sensor == NULL || out_value == NULL) {
         return hcl_status_error(HCL_STATUS_INVALID_ARGUMENT, NULL);
     }
 
-    for (attempt = 0u; attempt < IMX678_RETRY_ATTEMPTS; ++attempt) {
-        status = hcl_i2c_read_extended(sensor->i2c, sensor->address, reg, out_value);
-        if (status.code == HCL_STATUS_OK) {
-            return status;
-        }
-
-        hcl_delay_ms(100u);
-    }
-
-    return status;
+    return hcl_i2c_read(sensor->i2c, sensor->address, reg,
+                        HCL_I2C_REG_ADDR_16BIT_BE, out_value, 1u);
 }
 
 static hcl_status write_register(hcl_imx678* sensor,
                                  uint16_t reg,
                                  uint8_t data) {
-    hcl_status status = hcl_status_ok();
-    uint32_t attempt = 0u;
-
     if (sensor == NULL) {
         return hcl_status_error(HCL_STATUS_INVALID_ARGUMENT, NULL);
     }
 
-    for (attempt = 0u; attempt < IMX678_RETRY_ATTEMPTS; ++attempt) {
-        status = hcl_i2c_write_extended(sensor->i2c, sensor->address, reg, data);
-        if (status.code == HCL_STATUS_OK) {
-            return status;
-        }
-
-        hcl_delay_ms(100u);
-    }
-
-    return status;
+    return hcl_i2c_write(sensor->i2c, sensor->address, reg,
+                         HCL_I2C_REG_ADDR_16BIT_BE, &data, 1u);
 }
 
 static hcl_status write_registers(hcl_imx678* sensor,

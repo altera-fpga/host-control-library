@@ -59,20 +59,6 @@ public:
         return to_py_status(hcl_framos_gmsl_init(handle_));
     }
 
-    py::object read_register(std::uint8_t device_address, std::uint16_t reg) {
-        std::uint8_t value = 0u;
-        const hcl_status status = hcl_framos_gmsl_read_register(handle_, device_address, reg, &value);
-        return to_py_result(status, static_cast<std::uint32_t>(value));
-    }
-
-    py::object write_register(std::uint8_t device_address, std::uint16_t reg, std::uint8_t data) {
-        return to_py_status(hcl_framos_gmsl_write_register(handle_, device_address, reg, data));
-    }
-
-    py::object write_gpio_register(std::uint8_t reg, std::uint8_t data) {
-        return to_py_status(hcl_framos_gmsl_write_gpio_register(handle_, reg, data));
-    }
-
 private:
     hcl_framos_gmsl* handle_{nullptr};
 };
@@ -105,15 +91,5 @@ PYBIND11_MODULE(framos_gmsl, m) {
             py::arg("deserializer_address"),
             py::arg("gpio_address"),
             py::arg("sensor_address"))
-        .def("init", &PyFramosGmsl::init)
-        .def("read_register", &PyFramosGmsl::read_register,
-            py::arg("device_address"),
-            py::arg("reg"))
-        .def("write_register", &PyFramosGmsl::write_register,
-            py::arg("device_address"),
-            py::arg("reg"),
-            py::arg("data"))
-        .def("write_gpio_register", &PyFramosGmsl::write_gpio_register,
-            py::arg("reg"),
-            py::arg("data"));
+        .def("init", &PyFramosGmsl::init);
 }

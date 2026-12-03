@@ -139,12 +139,20 @@ int main(int argc, char** argv) {
         hololink->start(); 
 
         if (options.write) {
-            const hcl::Status status = options.extended
-                                          ? driver.write_extended(options.address, options.register_value, options.value)
-                                          : driver.write(options.address, static_cast<std::uint8_t>(options.register_value), options.value);
+            hcl::Status status;
+            if (options.extended) {
+                status = driver.write(options.address, options.register_value,
+                                      HCL_I2C_REG_ADDR_16BIT_BE,
+                                      &options.value, 1u);
+            } else {
+                status = driver.write(options.address,
+                                      static_cast<std::uint16_t>(options.register_value),
+                                      HCL_I2C_REG_ADDR_8BIT,
+                                      &options.value, 1u);
+            }
             if (!status.ok()) {
                 std::cerr << "Write failed: " << status_name(status.code) << "\n";
-                hololink->stop(); 
+                hololink->stop();
                 return 1;
             }
             std::cout << "Wrote 0x" << std::hex << static_cast<int>(options.value) << " to bus "
@@ -155,16 +163,23 @@ int main(int argc, char** argv) {
             return 0;
         }
 
-        const hcl::Result<std::uint8_t> result = options.extended
-                                                     ? driver.read_extended(options.address, options.register_value)
-                                                     : driver.read(options.address, static_cast<std::uint8_t>(options.register_value));
-        if (!result.ok()) {
-            std::cerr << "Read failed: " << status_name(result.status.code) << "\n";
-            hololink->stop(); 
+        hcl::Result<std::vector<std::uint8_t>> read_result;
+        if (options.extended) {
+            read_result = driver.read(options.address, options.register_value,
+                                      HCL_I2C_REG_ADDR_16BIT_BE, 1u);
+        } else {
+            read_result = driver.read(options.address,
+                                      static_cast<std::uint16_t>(options.register_value),
+                                      HCL_I2C_REG_ADDR_8BIT, 1u);
+        }
+        if (!read_result.ok() || read_result.value.empty()) {
+            std::cerr << "Read failed: " << status_name(read_result.status.code) << "\n";
+            hololink->stop();
             return 1;
         }
+        const std::uint8_t read_value = read_result.value[0];
 
-        std::cout << "Read 0x" << std::hex << static_cast<int>(result.value) << " from bus "
+        std::cout << "Read 0x" << std::hex << static_cast<int>(read_value) << " from bus "
                   << static_cast<int>(options.bus) << ", address 0x"
                   << static_cast<int>(options.address) << ", reg 0x" << options.register_value << std::dec
                   << "\n";

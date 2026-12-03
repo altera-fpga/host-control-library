@@ -21,7 +21,6 @@
 #include <stdlib.h>
 
 #define HCL_FRAMOS_GMSL_INIT_DELAY 200u
-#define HCL_FRAMOS_GMSL_RETRY_ATTEMPTS 3u
 
 struct hcl_framos_gmsl {
     hcl_i2c* i2c;
@@ -30,6 +29,29 @@ struct hcl_framos_gmsl {
     uint8_t gpio_address;
     uint8_t sensor_address;
 };
+
+static hcl_status write_register(hcl_framos_gmsl* sensor,
+                                 uint8_t device_address,
+                                 uint16_t reg,
+                                 uint8_t data) {
+    if (sensor == NULL) {
+        return hcl_status_error(HCL_STATUS_INVALID_ARGUMENT, NULL);
+    }
+
+    return hcl_i2c_write(sensor->i2c, device_address, reg,
+                         HCL_I2C_REG_ADDR_16BIT_BE, &data, 1u);
+}
+
+static hcl_status write_gpio_register(hcl_framos_gmsl* sensor,
+                                                      uint8_t reg,
+                                                      uint8_t data) {
+    if (sensor == NULL) {
+        return hcl_status_error(HCL_STATUS_INVALID_ARGUMENT, NULL);
+    }
+
+    return hcl_i2c_write(sensor->i2c, sensor->gpio_address, reg,
+                         HCL_I2C_REG_ADDR_8BIT, &data, 1u);
+}
 
 hcl_framos_gmsl* hcl_framos_gmsl_create(hcl_i2c* i2c,
                                         uint8_t serializer_address,
@@ -57,74 +79,6 @@ hcl_framos_gmsl* hcl_framos_gmsl_create(hcl_i2c* i2c,
 
 void hcl_framos_gmsl_destroy(hcl_framos_gmsl* sensor) {
     free(sensor);
-}
-
-hcl_status hcl_framos_gmsl_read_register(hcl_framos_gmsl* sensor,
-                                         uint8_t device_address,
-                                         uint16_t reg,
-                                         uint8_t* out_value) {
-    hcl_status status = hcl_status_ok();
-    uint32_t attempt = 0u;
-
-    if (sensor == NULL || out_value == NULL) {
-        return hcl_status_error(HCL_STATUS_INVALID_ARGUMENT, NULL);
-    }
-
-    for (attempt = 0u; attempt < HCL_FRAMOS_GMSL_RETRY_ATTEMPTS; ++attempt) {
-        status = hcl_i2c_read_extended(sensor->i2c, device_address, reg, out_value);
-        if (status.code == HCL_STATUS_OK) {
-            return status;
-        }
-
-        hcl_delay_ms(HCL_FRAMOS_GMSL_INIT_DELAY);
-    }
-
-    return status;
-}
-
-hcl_status hcl_framos_gmsl_write_register(hcl_framos_gmsl* sensor,
-                                          uint8_t device_address,
-                                          uint16_t reg,
-                                          uint8_t data) {
-    hcl_status status = hcl_status_ok();
-    uint32_t attempt = 0u;
-
-    if (sensor == NULL) {
-        return hcl_status_error(HCL_STATUS_INVALID_ARGUMENT, NULL);
-    }
-
-    for (attempt = 0u; attempt < HCL_FRAMOS_GMSL_RETRY_ATTEMPTS; ++attempt) {
-        status = hcl_i2c_write_extended(sensor->i2c, device_address, reg, data);
-        if (status.code == HCL_STATUS_OK) {
-            return status;
-        }
-
-        hcl_delay_ms(HCL_FRAMOS_GMSL_INIT_DELAY);
-    }
-
-    return status;
-}
-
-hcl_status hcl_framos_gmsl_write_gpio_register(hcl_framos_gmsl* sensor,
-                                               uint8_t reg,
-                                               uint8_t data) {
-    hcl_status status = hcl_status_ok();
-    uint32_t attempt = 0u;
-
-    if (sensor == NULL) {
-        return hcl_status_error(HCL_STATUS_INVALID_ARGUMENT, NULL);
-    }
-
-    for (attempt = 0u; attempt < HCL_FRAMOS_GMSL_RETRY_ATTEMPTS; ++attempt) {
-        status = hcl_i2c_write(sensor->i2c, sensor->gpio_address, reg, data);
-        if (status.code == HCL_STATUS_OK) {
-            return status;
-        }
-
-        hcl_delay_ms(HCL_FRAMOS_GMSL_INIT_DELAY);
-    }
-
-    return status;
 }
 
 hcl_status hcl_framos_gmsl_init(hcl_framos_gmsl* sensor) {
@@ -182,77 +136,77 @@ hcl_status hcl_framos_gmsl_init(hcl_framos_gmsl* sensor) {
         return hcl_status_error(HCL_STATUS_INVALID_ARGUMENT, NULL);
     }
 
-    status = hcl_framos_gmsl_write_register(sensor, sensor->deserializer_address, 0x0010u, 0x81u);
+    status = write_register(sensor, sensor->deserializer_address, 0x0010u, 0x81u);
     if (status.code != HCL_STATUS_OK) { return status; }
 
     hcl_delay_ms(HCL_FRAMOS_GMSL_INIT_DELAY);
 
     for (index = 0u; index < sizeof(deserializer_init) / sizeof(deserializer_init[0]); ++index) {
-        status = hcl_framos_gmsl_write_register(sensor,
-                                                sensor->deserializer_address,
-                                                deserializer_init[index].reg,
-                                                deserializer_init[index].value);
+        status = write_register(sensor,
+                                sensor->deserializer_address,
+                                deserializer_init[index].reg,
+                                deserializer_init[index].value);
         if (status.code != HCL_STATUS_OK) { return status; }
     }
 
     for (index = 0u; index < sizeof(serializer_init) / sizeof(serializer_init[0]); ++index) {
-        status = hcl_framos_gmsl_write_register(sensor,
-                                                sensor->serializer_address,
-                                                serializer_init[index].reg,
-                                                serializer_init[index].value);
+        status = write_register(sensor,
+                                sensor->serializer_address,
+                                serializer_init[index].reg,
+                                serializer_init[index].value);
         if (status.code != HCL_STATUS_OK) { return status; }
     }
 
     hcl_delay_ms(HCL_FRAMOS_GMSL_INIT_DELAY);
 
-    status = hcl_framos_gmsl_write_register(sensor, sensor->serializer_address, 0x0010u, 0x21u);
+    status = write_register(sensor, sensor->serializer_address, 0x0010u, 0x21u);
     if (status.code != HCL_STATUS_OK) { return status; }
 
     hcl_delay_ms(HCL_FRAMOS_GMSL_INIT_DELAY);
 
-    status = hcl_framos_gmsl_write_register(sensor, sensor->deserializer_address, 0x0010u, 0x21u);
+    status = write_register(sensor, sensor->deserializer_address, 0x0010u, 0x21u);
     if (status.code != HCL_STATUS_OK) { return status; }
 
     hcl_delay_ms(HCL_FRAMOS_GMSL_INIT_DELAY);
 
     for (index = 0u; index < sizeof(serializer_link_setup) / sizeof(serializer_link_setup[0]); ++index) {
-        status = hcl_framos_gmsl_write_register(sensor,
-                                                sensor->serializer_address,
-                                                serializer_link_setup[index].reg,
-                                                serializer_link_setup[index].value);
+        status = write_register(sensor,
+                                sensor->serializer_address,
+                                serializer_link_setup[index].reg,
+                                serializer_link_setup[index].value);
         if (status.code != HCL_STATUS_OK) { return status; }
     }
 
     for (index = 0u; index < sizeof(deserializer_link_setup) / sizeof(deserializer_link_setup[0]); ++index) {
-        status = hcl_framos_gmsl_write_register(sensor,
-                                                sensor->deserializer_address,
-                                                deserializer_link_setup[index].reg,
-                                                deserializer_link_setup[index].value);
+        status = write_register(sensor,
+                                sensor->deserializer_address,
+                                deserializer_link_setup[index].reg,
+                                deserializer_link_setup[index].value);
         if (status.code != HCL_STATUS_OK) { return status; }
     }
 
     for (index = 0u; index < sizeof(serializer_streaming) / sizeof(serializer_streaming[0]); ++index) {
-        status = hcl_framos_gmsl_write_register(sensor,
-                                                sensor->serializer_address,
-                                                serializer_streaming[index].reg,
-                                                serializer_streaming[index].value);
+        status = write_register(sensor,
+                                sensor->serializer_address,
+                                serializer_streaming[index].reg,
+                                serializer_streaming[index].value);
         if (status.code != HCL_STATUS_OK) { return status; }
     }
 
-    status = hcl_framos_gmsl_write_register(sensor, sensor->deserializer_address, 0x0474u, 0x19u);
+    status = write_register(sensor, sensor->deserializer_address, 0x0474u, 0x19u);
     if (status.code != HCL_STATUS_OK) { return status; }
-    status = hcl_framos_gmsl_write_register(sensor, sensor->deserializer_address, 0x0112u, 0x30u);
+    status = write_register(sensor, sensor->deserializer_address, 0x0112u, 0x30u);
     if (status.code != HCL_STATUS_OK) { return status; }
 
     hcl_delay_ms(HCL_FRAMOS_GMSL_INIT_DELAY);
 
-    status = hcl_framos_gmsl_write_register(sensor, sensor->deserializer_address, 0x0112u, 0x31u);
+    status = write_register(sensor, sensor->deserializer_address, 0x0112u, 0x31u);
     if (status.code != HCL_STATUS_OK) { return status; }
 
     // Configure GPIO expander with desired sensor address
-    status = hcl_framos_gmsl_write_gpio_register(sensor, 0x01u, sensor->sensor_address);
+    status = write_gpio_register(sensor, 0x01u, sensor->sensor_address);
     if (status.code != HCL_STATUS_OK) { return status; }
-    status = hcl_framos_gmsl_write_gpio_register(sensor, 0x03u, 0xFCu);
+    status = write_gpio_register(sensor, 0x03u, 0xFCu);
     if (status.code != HCL_STATUS_OK) { return status; }
 
     return hcl_status_ok();

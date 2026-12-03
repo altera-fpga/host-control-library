@@ -23,6 +23,7 @@
 
 #include "hcl/drivers/altera_i2c.h"
 #include "hcl/pybind_helpers.h"
+#include "hcl/pybind_i2c.h"
 #include "hcl/register_interface.h"
 
 namespace py = pybind11;
@@ -33,50 +34,31 @@ using HclPyStatus = hcl::pybind::Status;
 using HclPyResult = hcl::pybind::Result;
 using hcl::pybind::to_py_result;
 using hcl::pybind::to_py_status;
+using hcl::pybind::PyI2CMixin;
 
-class PyAlteraI2C {
+class PyAlteraI2C : public PyI2CMixin {
 public:
     PyAlteraI2C(hcl_register_interface* reg,
                 std::uint32_t base_address,
                 std::uint32_t sys_clk,
                 std::uint32_t transaction_timeout_ms)
-        : handle_(hcl_altera_i2c_create(reg, base_address, sys_clk, transaction_timeout_ms)) {
-        if (handle_ == nullptr) {
+        : PyI2CMixin(
+              hcl_altera_i2c_create(reg, base_address, sys_clk, transaction_timeout_ms)) {
+        if (i2c_handle() == nullptr) {
             throw std::runtime_error("failed to create Altera I2C driver");
         }
     }
 
     ~PyAlteraI2C() {
-        if (handle_ != nullptr) {
-            hcl_altera_i2c_destroy(handle_);
+        if (i2c_handle() != nullptr) {
+            hcl_altera_i2c_destroy(i2c_handle());
             handle_ = nullptr;
         }
     }
 
-    py::object init() {
-        return to_py_status(hcl_i2c_init(handle_));
+    [[nodiscard]] std::uintptr_t _handle_address() const {
+        return handle_address();
     }
-
-    py::object write(std::uint8_t address, std::uint8_t reg, std::uint8_t data) {
-        return to_py_status(hcl_i2c_write(handle_, address, reg, data));
-    }
-
-    py::object read(std::uint8_t address, std::uint8_t reg) {
-        std::uint8_t value = 0u;
-        return to_py_result(hcl_i2c_read(handle_, address, reg, &value), value);
-    }
-
-    py::object write_extended(std::uint8_t address, std::uint16_t reg, std::uint8_t data) {
-        return to_py_status(hcl_i2c_write_extended(handle_, address, reg, data));
-    }
-
-    py::object read_extended(std::uint8_t address, std::uint16_t reg) {
-        std::uint8_t value = 0u;
-        return to_py_result(hcl_i2c_read_extended(handle_, address, reg, &value), value);
-    }
-
-private:
-    hcl_i2c* handle_{nullptr};
 };
 
 }  // namespace
@@ -107,19 +89,15 @@ PYBIND11_MODULE(altera_i2c, m) {
             py::arg("sys_clk"),
             py::arg("transaction_timeout_ms") = 1000u,
             py::keep_alive<1, 2>())
-        .def("init", &PyAlteraI2C::init)
-        .def("write", &PyAlteraI2C::write,
-            py::arg("address"),
-            py::arg("reg"),
-            py::arg("data"))
-        .def("read", &PyAlteraI2C::read,
-            py::arg("address"),
-            py::arg("reg"))
-        .def("write_extended", &PyAlteraI2C::write_extended,
-            py::arg("address"),
-            py::arg("reg"),
-            py::arg("data"))
-        .def("read_extended", &PyAlteraI2C::read_extended,
-            py::arg("address"),
-            py::arg("reg"));
+        .def("_handle", &PyAlteraI2C::_handle_address)
+        .def("init", &PyI2CMixin::init)
+        .def("transfer", &PyI2CMixin::transfer,
+             py::arg("address"), py::arg("write_data") = py::none(), py::arg("read_data") = py::none())
+        .def("write", &PyI2CMixin::write,
+             py::arg("address"), py::arg("reg"), py::arg("reg_addr_mode"), py::arg("data") = py::none())
+        .def("read", &PyI2CMixin::read,
+             py::arg("address"), py::arg("reg"), py::arg("reg_addr_mode"), py::arg("data_length") = 1u)
+        .def("write_read", &PyI2CMixin::write_read,
+             py::arg("address"), py::arg("reg"), py::arg("reg_addr_mode"),
+             py::arg("write_data") = py::none(), py::arg("read_length") = 1u);
 }
