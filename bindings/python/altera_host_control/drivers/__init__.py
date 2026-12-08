@@ -88,6 +88,12 @@ try:
 except ImportError:
     AlteraVvpWbc = None
 
+try:
+    from ..pca954x_i2c_mux import PCA954xI2CMux, PCA954xI2CChannel
+except ImportError:
+    PCA954xI2CMux = None
+    PCA954xI2CChannel = None
+
 __all__ = [
     name for name in [
         "AbrBridge",
@@ -103,6 +109,8 @@ __all__ = [
         "AlteraVvpTpg",
         "AlteraVvpWbc",
         "HololinkI2C",
+        "PCA954xI2CMux",
+        "PCA954xI2CChannel",
         "AlteraAvalonPIO",
         "DriveOnChip",
     ]
