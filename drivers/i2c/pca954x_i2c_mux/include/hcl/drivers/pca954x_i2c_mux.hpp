@@ -13,24 +13,6 @@
 
 namespace hcl::drivers {
 
-class PCA954xI2CChannel final : public hcl::interfaces::I2C {
-public:
-    PCA954xI2CChannel(std::shared_ptr<PCA954xI2CMux> mux, std::uint8_t channel);
-    ~PCA954xI2CChannel() override = default;
-
-    [[nodiscard]] hcl_i2c* c_driver() const override;
-    hcl::Status init() override;
-    hcl::Status transfer(std::uint8_t address,
-                         const std::uint8_t* write_data,
-                         std::size_t write_length,
-                         std::uint8_t* read_data,
-                         std::size_t read_length) override;
-
-private:
-    std::shared_ptr<PCA954xI2CMux> mux_;
-    std::uint8_t channel_;
-};
-
 class PCA954xI2CMux final : public std::enable_shared_from_this<PCA954xI2CMux> {
 public:
     PCA954xI2CMux(std::shared_ptr<hcl::interfaces::I2C> parent,
@@ -47,6 +29,24 @@ public:
 private:
     std::shared_ptr<hcl::interfaces::I2C> parent_;
     hcl_pca954x_i2c_mux* driver_{nullptr};
+};
+
+class PCA954xI2CChannel final : public hcl::interfaces::I2C {
+public:
+    PCA954xI2CChannel(std::shared_ptr<PCA954xI2CMux> mux, std::uint8_t channel);
+    ~PCA954xI2CChannel() override = default;
+
+    [[nodiscard]] hcl_i2c* c_driver() const override;
+    hcl::Status init() override;
+    hcl::Status transfer(std::uint8_t address,
+                         const std::uint8_t* write_data,
+                         std::size_t write_length,
+                         std::uint8_t* read_data,
+                         std::size_t read_length) override;
+
+private:
+    std::shared_ptr<PCA954xI2CMux> mux_;
+    std::uint8_t channel_;
 };
 
 }  // namespace hcl::drivers
