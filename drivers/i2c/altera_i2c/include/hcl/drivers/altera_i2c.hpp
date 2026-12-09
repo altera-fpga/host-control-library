@@ -42,16 +42,12 @@ public:
     [[nodiscard]] hcl_i2c* c_driver() const override { return driver_; }
 
     hcl::Status init() override;
-    hcl::Status enable();
-    hcl::Status disable();
 
     hcl::Status transfer(std::uint8_t address,
                          const std::uint8_t* write_data,
                          std::size_t write_length,
                          std::uint8_t* read_data,
                          std::size_t read_length) override;
-
-    hcl::Status wait_busy();
 
 private:
     std::shared_ptr<hcl::RegisterInterface> reg_; /* keeps the C handle alive */

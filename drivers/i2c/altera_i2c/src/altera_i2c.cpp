@@ -43,21 +43,6 @@ hcl::Status AlteraI2C::init() {
     return hcl::StatusHelper::to_status(hcl_i2c_init(driver_));
 }
 
-hcl::Status AlteraI2C::enable() {
-    return hcl::StatusHelper::to_status(
-        hcl_altera_i2c_enable(static_cast<hcl_altera_i2c*>(driver_->context)));
-}
-
-hcl::Status AlteraI2C::disable() {
-    return hcl::StatusHelper::to_status(
-        hcl_altera_i2c_disable(static_cast<hcl_altera_i2c*>(driver_->context)));
-}
-
-hcl::Status AlteraI2C::wait_busy() {
-    return hcl::StatusHelper::to_status(
-        hcl_altera_i2c_wait_busy(static_cast<hcl_altera_i2c*>(driver_->context)));
-}
-
 hcl::Status AlteraI2C::transfer(std::uint8_t address,
                                 const std::uint8_t* write_data,
                                 std::size_t write_length,

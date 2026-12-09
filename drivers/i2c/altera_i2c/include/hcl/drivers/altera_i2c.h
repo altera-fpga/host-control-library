@@ -41,12 +41,6 @@ void hcl_altera_i2c_destroy(hcl_i2c* i);
 
 hcl_status hcl_altera_i2c_init(hcl_altera_i2c* d);
 
-hcl_status hcl_altera_i2c_enable(hcl_altera_i2c* d);
-
-hcl_status hcl_altera_i2c_disable(hcl_altera_i2c* d);
-
-hcl_status hcl_altera_i2c_wait_busy(hcl_altera_i2c* d);
-
 hcl_status hcl_altera_i2c_transfer(hcl_altera_i2c* d,
                                    uint8_t address,
                                    const uint8_t* write_data,
