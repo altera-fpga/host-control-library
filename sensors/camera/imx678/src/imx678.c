@@ -26,8 +26,6 @@
 
 
 #define IMX678_MAX_GAIN_DEC 240u
-#define IMX678_MAX_GAIN_DB 72u
-#define IMX678_GAIN_RATIO (IMX678_MAX_GAIN_DB * 10u / IMX678_MAX_GAIN_DEC)
 #define IMX678_HIGH_GAIN_REG_MIN 10u
 #define IMX678_MAX_CLEAR_HDR_GAIN 80u
 
@@ -163,10 +161,11 @@ hcl_status hcl_imx678_set_gain(hcl_imx678* sensor,
         return hcl_status_error(HCL_STATUS_INVALID_ARGUMENT, NULL);
     }
 
-    uint32_t gain_reg = 0u;
-    hcl_status s;
+    if (gain > IMX678_MAX_GAIN_DEC) {
+        return hcl_status_error(HCL_STATUS_INVALID_ARGUMENT, NULL);
+    }
 
-    gain_reg = gain * 10 / IMX678_GAIN_RATIO;
+    hcl_status s;
 
     s = write_register(sensor, HCL_IMX678_REGHOLD, 0x01u);
     if (s.code != HCL_STATUS_OK) {
@@ -174,13 +173,13 @@ hcl_status hcl_imx678_set_gain(hcl_imx678* sensor,
     }
 
     s = write_register(sensor, HCL_IMX678_GAIN_0_HIGH,
-        (uint8_t)((gain_reg >> 8u) & 0xFFu));
+        (uint8_t)((gain >> 8u) & 0xFFu));
     if (s.code != HCL_STATUS_OK) {
         return s;
     }
 
     s = write_register(sensor, HCL_IMX678_GAIN_0_LOW,
-        (uint8_t)(gain_reg & 0xFFu));
+        (uint8_t)(gain & 0xFFu));
     if (s.code != HCL_STATUS_OK) {
         return s;
     }
