@@ -62,6 +62,10 @@ public:
         return to_py_status(hcl_imx678_stop(handle_));
     }
 
+    py::object set_gain(std::uint32_t gain) {
+        return to_py_status(hcl_imx678_set_gain(handle_, gain));
+    }
+
 private:
     hcl_imx678* handle_{nullptr};
 };
@@ -87,7 +91,8 @@ PYBIND11_MODULE(imx678, m) {
              py::arg("mode") = py::cast(&IMX678_MODE_3840X2160_30FPS_12BIT,
                                         py::return_value_policy::reference))
         .def("start", &PyIMX678::start)
-        .def("stop", &PyIMX678::stop);
+        .def("stop", &PyIMX678::stop)
+        .def("set_gain", &PyIMX678::set_gain, py::arg("gain"));
 
     py::class_<hcl_imx678_mode>(m, "Mode")
         .def(py::init<>())
