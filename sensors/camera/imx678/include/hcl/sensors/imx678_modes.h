@@ -178,7 +178,7 @@ static hcl_imx678_reg_value_t imx678_1920x1080_60fps_12bit[] = {
 
 /* 3840x2160 @ 30 fps, 10-bit */
 static hcl_imx678_reg_value_t imx678_3840x2160_30fps_10bit[] = {
-    {HCL_IMX678_WINMODE,      0x00},
+    {HCL_IMX678_WINMODE,      0x04},
     {HCL_IMX678_MDBIT,        0x00},
     {HCL_IMX678_ADBIT,        0x00},
     {HCL_IMX678_PIX_HST_LOW,  0x00},
@@ -198,7 +198,7 @@ static hcl_imx678_reg_value_t imx678_3840x2160_30fps_10bit[] = {
 
 /* 3840x2160 @ 30 fps, 12-bit */
 static hcl_imx678_reg_value_t imx678_3840x2160_30fps_12bit[] = {
-    {HCL_IMX678_WINMODE,      0x00},
+    {HCL_IMX678_WINMODE,      0x04},
     {HCL_IMX678_MDBIT,        0x01},
     {HCL_IMX678_ADBIT,        0x01},
     {HCL_IMX678_PIX_HST_LOW,  0x00},
@@ -218,7 +218,7 @@ static hcl_imx678_reg_value_t imx678_3840x2160_30fps_12bit[] = {
 
 /* 3840x2160 @ 60 fps, 10-bit */
 static hcl_imx678_reg_value_t imx678_3840x2160_60fps_10bit[] = {
-    {HCL_IMX678_WINMODE,      0x00},
+    {HCL_IMX678_WINMODE,      0x04},
     {HCL_IMX678_MDBIT,        0x00},
     {HCL_IMX678_ADBIT,        0x00},
     {HCL_IMX678_PIX_HST_LOW,  0x00},
@@ -238,7 +238,7 @@ static hcl_imx678_reg_value_t imx678_3840x2160_60fps_10bit[] = {
 
 /* 3840x2160 @ 60 fps, 12-bit */
 static hcl_imx678_reg_value_t imx678_3840x2160_60fps_12bit[] = {
-    {HCL_IMX678_WINMODE,      0x00},
+    {HCL_IMX678_WINMODE,      0x04},
     {HCL_IMX678_MDBIT,        0x01},
     {HCL_IMX678_ADBIT,        0x01},
     {HCL_IMX678_PIX_HST_LOW,  0x00},
