@@ -10,6 +10,10 @@
 typedef struct hcl_imx678_mode {
     const hcl_imx678_reg_value_t* registers;
     size_t register_count;
+    uint32_t width;
+    uint32_t height;
+    uint32_t framerate;
+    uint8_t bit_depth;
 } hcl_imx678_mode;
 
 /* 1280x720 @ 30 fps, 10-bit */
@@ -255,59 +259,71 @@ static hcl_imx678_reg_value_t imx678_3840x2160_60fps_12bit[] = {
 static const hcl_imx678_mode IMX678_MODE_1280X720_30FPS_10BIT = {
     imx678_1280x720_30fps_10bit,
     sizeof(imx678_1280x720_30fps_10bit) / sizeof(imx678_1280x720_30fps_10bit[0]),
+    1280u, 720u, 30u, 10u,
 };
 
 static const hcl_imx678_mode IMX678_MODE_1280X720_30FPS_12BIT = {
     imx678_1280x720_30fps_12bit,
     sizeof(imx678_1280x720_30fps_12bit) / sizeof(imx678_1280x720_30fps_12bit[0]),
+    1280u, 720u, 30u, 12u,
 };
 
 static const hcl_imx678_mode IMX678_MODE_1280X720_60FPS_10BIT = {
     imx678_1280x720_60fps_10bit,
     sizeof(imx678_1280x720_60fps_10bit) / sizeof(imx678_1280x720_60fps_10bit[0]),
+    1280u, 720u, 60u, 10u,
 };
 
 static const hcl_imx678_mode IMX678_MODE_1280X720_60FPS_12BIT = {
     imx678_1280x720_60fps_12bit,
     sizeof(imx678_1280x720_60fps_12bit) / sizeof(imx678_1280x720_60fps_12bit[0]),
+    1280u, 720u, 60u, 12u,
 };
 
 static const hcl_imx678_mode IMX678_MODE_1920X1080_30FPS_10BIT = {
     imx678_1920x1080_30fps_10bit,
     sizeof(imx678_1920x1080_30fps_10bit) / sizeof(imx678_1920x1080_30fps_10bit[0]),
+    1920u, 1080u, 30u, 10u,
 };
 
 static const hcl_imx678_mode IMX678_MODE_1920X1080_30FPS_12BIT = {
     imx678_1920x1080_30fps_12bit,
     sizeof(imx678_1920x1080_30fps_12bit) / sizeof(imx678_1920x1080_30fps_12bit[0]),
+    1920u, 1080u, 30u, 12u,
 };
 
 static const hcl_imx678_mode IMX678_MODE_1920X1080_60FPS_10BIT = {
     imx678_1920x1080_60fps_10bit,
     sizeof(imx678_1920x1080_60fps_10bit) / sizeof(imx678_1920x1080_60fps_10bit[0]),
+    1920u, 1080u, 60u, 10u,
 };
 
 static const hcl_imx678_mode IMX678_MODE_1920X1080_60FPS_12BIT = {
     imx678_1920x1080_60fps_12bit,
     sizeof(imx678_1920x1080_60fps_12bit) / sizeof(imx678_1920x1080_60fps_12bit[0]),
+    1920u, 1080u, 60u, 12u,
 };
 
 static const hcl_imx678_mode IMX678_MODE_3840X2160_30FPS_10BIT = {
     imx678_3840x2160_30fps_10bit,
     sizeof(imx678_3840x2160_30fps_10bit) / sizeof(imx678_3840x2160_30fps_10bit[0]),
+    3840u, 2160u, 30u, 10u,
 };
 
 static const hcl_imx678_mode IMX678_MODE_3840X2160_30FPS_12BIT = {
     imx678_3840x2160_30fps_12bit,
     sizeof(imx678_3840x2160_30fps_12bit) / sizeof(imx678_3840x2160_30fps_12bit[0]),
+    3840u, 2160u, 30u, 12u,
 };
 
 static const hcl_imx678_mode IMX678_MODE_3840X2160_60FPS_10BIT = {
     imx678_3840x2160_60fps_10bit,
     sizeof(imx678_3840x2160_60fps_10bit) / sizeof(imx678_3840x2160_60fps_10bit[0]),
+    3840u, 2160u, 60u, 10u,
 };
 
 static const hcl_imx678_mode IMX678_MODE_3840X2160_60FPS_12BIT = {
     imx678_3840x2160_60fps_12bit,
     sizeof(imx678_3840x2160_60fps_12bit) / sizeof(imx678_3840x2160_60fps_12bit[0]),
+    3840u, 2160u, 60u, 12u,
 };

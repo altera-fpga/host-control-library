@@ -96,18 +96,24 @@ PYBIND11_MODULE(imx678, m) {
 
     py::class_<hcl_imx678_mode>(m, "Mode")
         .def(py::init<>())
-        .def("register_count", [](const hcl_imx678_mode& self) { return self.register_count; });
+        .def("register_count", [](const hcl_imx678_mode& self) { return self.register_count; })
+        .def_readonly("width", &hcl_imx678_mode::width)
+        .def_readonly("height", &hcl_imx678_mode::height)
+        .def_readonly("framerate", &hcl_imx678_mode::framerate)
+        .def_readonly("bit_depth", &hcl_imx678_mode::bit_depth);
 
-    m.attr("MODE_1280X720_30FPS_10BIT") = py::cast(&IMX678_MODE_1280X720_30FPS_10BIT, py::return_value_policy::reference);
-    m.attr("MODE_1280X720_30FPS_12BIT") = py::cast(&IMX678_MODE_1280X720_30FPS_12BIT, py::return_value_policy::reference);
-    m.attr("MODE_1280X720_60FPS_10BIT") = py::cast(&IMX678_MODE_1280X720_60FPS_10BIT, py::return_value_policy::reference);
-    m.attr("MODE_1280X720_60FPS_12BIT") = py::cast(&IMX678_MODE_1280X720_60FPS_12BIT, py::return_value_policy::reference);
-    m.attr("MODE_1920X1080_30FPS_10BIT") = py::cast(&IMX678_MODE_1920X1080_30FPS_10BIT, py::return_value_policy::reference);
-    m.attr("MODE_1920X1080_30FPS_12BIT") = py::cast(&IMX678_MODE_1920X1080_30FPS_12BIT, py::return_value_policy::reference);
-    m.attr("MODE_1920X1080_60FPS_10BIT") = py::cast(&IMX678_MODE_1920X1080_60FPS_10BIT, py::return_value_policy::reference);
-    m.attr("MODE_1920X1080_60FPS_12BIT") = py::cast(&IMX678_MODE_1920X1080_60FPS_12BIT, py::return_value_policy::reference);
-    m.attr("MODE_3840X2160_30FPS_10BIT") = py::cast(&IMX678_MODE_3840X2160_30FPS_10BIT, py::return_value_policy::reference);
-    m.attr("MODE_3840X2160_30FPS_12BIT") = py::cast(&IMX678_MODE_3840X2160_30FPS_12BIT, py::return_value_policy::reference);
-    m.attr("MODE_3840X2160_60FPS_10BIT") = py::cast(&IMX678_MODE_3840X2160_60FPS_10BIT, py::return_value_policy::reference);
-    m.attr("MODE_3840X2160_60FPS_12BIT") = py::cast(&IMX678_MODE_3840X2160_60FPS_12BIT, py::return_value_policy::reference);
+    py::dict modes;
+    modes["1280X720_30FPS_10BIT"] = py::cast(&IMX678_MODE_1280X720_30FPS_10BIT, py::return_value_policy::reference);
+    modes["1280X720_30FPS_12BIT"] = py::cast(&IMX678_MODE_1280X720_30FPS_12BIT, py::return_value_policy::reference);
+    modes["1280X720_60FPS_10BIT"] = py::cast(&IMX678_MODE_1280X720_60FPS_10BIT, py::return_value_policy::reference);
+    modes["1280X720_60FPS_12BIT"] = py::cast(&IMX678_MODE_1280X720_60FPS_12BIT, py::return_value_policy::reference);
+    modes["1920X1080_30FPS_10BIT"] = py::cast(&IMX678_MODE_1920X1080_30FPS_10BIT, py::return_value_policy::reference);
+    modes["1920X1080_30FPS_12BIT"] = py::cast(&IMX678_MODE_1920X1080_30FPS_12BIT, py::return_value_policy::reference);
+    modes["1920X1080_60FPS_10BIT"] = py::cast(&IMX678_MODE_1920X1080_60FPS_10BIT, py::return_value_policy::reference);
+    modes["1920X1080_60FPS_12BIT"] = py::cast(&IMX678_MODE_1920X1080_60FPS_12BIT, py::return_value_policy::reference);
+    modes["3840X2160_30FPS_10BIT"] = py::cast(&IMX678_MODE_3840X2160_30FPS_10BIT, py::return_value_policy::reference);
+    modes["3840X2160_30FPS_12BIT"] = py::cast(&IMX678_MODE_3840X2160_30FPS_12BIT, py::return_value_policy::reference);
+    modes["3840X2160_60FPS_10BIT"] = py::cast(&IMX678_MODE_3840X2160_60FPS_10BIT, py::return_value_policy::reference);
+    modes["3840X2160_60FPS_12BIT"] = py::cast(&IMX678_MODE_3840X2160_60FPS_12BIT, py::return_value_policy::reference);
+    m.attr("modes") = modes;
 }
