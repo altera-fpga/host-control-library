@@ -73,7 +73,15 @@ private:
 }  // namespace
 
 PYBIND11_MODULE(imx678, m) {
-    py::class_<PyIMX678, std::shared_ptr<PyIMX678>>(m, "IMX678")
+    py::class_<hcl_imx678_mode>(m, "Mode")
+        .def(py::init<>())
+        .def("register_count", [](const hcl_imx678_mode& self) { return self.register_count; })
+        .def_readonly("width", &hcl_imx678_mode::width)
+        .def_readonly("height", &hcl_imx678_mode::height)
+        .def_readonly("framerate", &hcl_imx678_mode::framerate)
+        .def_readonly("bit_depth", &hcl_imx678_mode::bit_depth);
+
+    py::object py_imx678 = py::class_<PyIMX678, std::shared_ptr<PyIMX678>>(m, "IMX678")
         .def(py::init([](py::object i2c, std::uint8_t address) {
                 if (i2c.is_none()) {
                     throw std::invalid_argument("i2c must not be null");
@@ -94,14 +102,6 @@ PYBIND11_MODULE(imx678, m) {
         .def("stop", &PyIMX678::stop)
         .def("set_gain", &PyIMX678::set_gain, py::arg("gain"));
 
-    py::class_<hcl_imx678_mode>(m, "Mode")
-        .def(py::init<>())
-        .def("register_count", [](const hcl_imx678_mode& self) { return self.register_count; })
-        .def_readonly("width", &hcl_imx678_mode::width)
-        .def_readonly("height", &hcl_imx678_mode::height)
-        .def_readonly("framerate", &hcl_imx678_mode::framerate)
-        .def_readonly("bit_depth", &hcl_imx678_mode::bit_depth);
-
     py::dict modes;
     modes["1280X720_30FPS_10BIT"] = py::cast(&IMX678_MODE_1280X720_30FPS_10BIT, py::return_value_policy::reference);
     modes["1280X720_30FPS_12BIT"] = py::cast(&IMX678_MODE_1280X720_30FPS_12BIT, py::return_value_policy::reference);
@@ -115,5 +115,5 @@ PYBIND11_MODULE(imx678, m) {
     modes["3840X2160_30FPS_12BIT"] = py::cast(&IMX678_MODE_3840X2160_30FPS_12BIT, py::return_value_policy::reference);
     modes["3840X2160_60FPS_10BIT"] = py::cast(&IMX678_MODE_3840X2160_60FPS_10BIT, py::return_value_policy::reference);
     modes["3840X2160_60FPS_12BIT"] = py::cast(&IMX678_MODE_3840X2160_60FPS_12BIT, py::return_value_policy::reference);
-    m.attr("modes") = modes;
+    py_imx678.attr("modes") = modes;
 }
