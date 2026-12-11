@@ -101,8 +101,9 @@ void hcl_imx678_destroy(hcl_imx678* sensor) {
 
 
 hcl_status hcl_imx678_init(hcl_imx678* sensor,
-                           const hcl_imx678_mode* mode) {
-    if (sensor == NULL || mode == NULL ||
+                           const hcl_imx678_mode* mode,
+                           uint8_t inck) {
+    if (sensor == NULL || mode == NULL || inck > 0x07u ||
         (mode->registers == NULL && mode->register_count != 0u)) {
         return hcl_status_error(HCL_STATUS_INVALID_ARGUMENT, NULL);
     }
@@ -116,6 +117,11 @@ hcl_status hcl_imx678_init(hcl_imx678* sensor,
     s = write_registers(sensor,
                         imx678_init_setting,
                         sizeof(imx678_init_setting) / sizeof(imx678_init_setting[0]));
+    if (s.code != HCL_STATUS_OK) {
+        return s;
+    }
+
+    s = write_register(sensor, HCL_IMX678_INCK_SEL, inck);
     if (s.code != HCL_STATUS_OK) {
         return s;
     }

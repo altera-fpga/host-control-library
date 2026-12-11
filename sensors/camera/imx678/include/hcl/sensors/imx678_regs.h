@@ -520,6 +520,5 @@ static hcl_imx678_reg_value_t imx678_init_setting[] = {
 
 	{HCL_IMX678_FDG_SEL0,             0x00},
 	{HCL_IMX678_SHR0_LOW,             0x06},
-	{HCL_IMX678_INCK_SEL,             0x01}, //INCK = 37.125MHz
 };
 

@@ -32,12 +32,22 @@ typedef struct hcl_imx678 hcl_imx678;
 
 typedef struct hcl_imx678_mode hcl_imx678_mode;
 
+#define HCL_IMX678_INCK_74250000 0x00u
+#define HCL_IMX678_INCK_37125000 0x01u
+#define HCL_IMX678_INCK_72000000 0x02u
+#define HCL_IMX678_INCK_27000000 0x03u
+#define HCL_IMX678_INCK_24000000 0x04u
+#define HCL_IMX678_INCK_36000000 0x05u
+#define HCL_IMX678_INCK_18000000 0x06u
+#define HCL_IMX678_INCK_13500000 0x07u
+
 hcl_imx678* hcl_imx678_create(hcl_i2c* i2c, uint8_t address);
 
 void hcl_imx678_destroy(hcl_imx678* sensor);
 
 hcl_status hcl_imx678_init(hcl_imx678* sensor,
-                           const hcl_imx678_mode* mode);
+                           const hcl_imx678_mode* mode,
+                           uint8_t inck);
 
 hcl_status hcl_imx678_start(hcl_imx678* sensor);
 

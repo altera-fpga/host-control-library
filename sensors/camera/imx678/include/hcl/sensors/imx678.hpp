@@ -32,7 +32,8 @@ public:
     IMX678(std::shared_ptr<hcl::interfaces::I2C> i2c, std::uint8_t address);
     ~IMX678();
 
-    hcl::Status init(const hcl_imx678_mode& mode = IMX678_MODE_3840X2160_30FPS_12BIT);
+    hcl::Status init(const hcl_imx678_mode& mode = IMX678_MODE_3840X2160_30FPS_12BIT,
+                     std::uint8_t inck = HCL_IMX678_INCK_37125000);
     hcl::Status start();
     hcl::Status stop();
     hcl::Status set_gain(std::uint32_t gain);

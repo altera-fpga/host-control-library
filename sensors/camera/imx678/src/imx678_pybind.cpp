@@ -50,8 +50,9 @@ public:
         }
     }
 
-    py::object init(const hcl_imx678_mode& mode) {
-        return to_py_status(hcl_imx678_init(handle_, &mode));
+    py::object init(const hcl_imx678_mode& mode,
+                    std::uint8_t inck = HCL_IMX678_INCK_37125000) {
+        return to_py_status(hcl_imx678_init(handle_, &mode, inck));
     }
 
     py::object start() {
@@ -97,7 +98,8 @@ PYBIND11_MODULE(imx678, m) {
             py::arg("address"))
         .def("init", &PyIMX678::init,
              py::arg("mode") = py::cast(&IMX678_MODE_3840X2160_30FPS_12BIT,
-                                        py::return_value_policy::reference))
+                                        py::return_value_policy::reference),
+             py::arg("inck") = HCL_IMX678_INCK_37125000)
         .def("start", &PyIMX678::start)
         .def("stop", &PyIMX678::stop)
         .def("set_gain", &PyIMX678::set_gain, py::arg("gain"));
@@ -116,4 +118,13 @@ PYBIND11_MODULE(imx678, m) {
     modes["3840X2160_60FPS_10BIT"] = py::cast(&IMX678_MODE_3840X2160_60FPS_10BIT, py::return_value_policy::reference);
     modes["3840X2160_60FPS_12BIT"] = py::cast(&IMX678_MODE_3840X2160_60FPS_12BIT, py::return_value_policy::reference);
     py_imx678.attr("modes") = modes;
+
+    py_imx678.attr("INCK_74250000") = HCL_IMX678_INCK_74250000;
+    py_imx678.attr("INCK_37125000") = HCL_IMX678_INCK_37125000;
+    py_imx678.attr("INCK_72000000") = HCL_IMX678_INCK_72000000;
+    py_imx678.attr("INCK_27000000") = HCL_IMX678_INCK_27000000;
+    py_imx678.attr("INCK_24000000") = HCL_IMX678_INCK_24000000;
+    py_imx678.attr("INCK_36000000") = HCL_IMX678_INCK_36000000;
+    py_imx678.attr("INCK_18000000") = HCL_IMX678_INCK_18000000;
+    py_imx678.attr("INCK_13500000") = HCL_IMX678_INCK_13500000;
 }

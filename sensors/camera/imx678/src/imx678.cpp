@@ -32,8 +32,8 @@ IMX678::~IMX678() {
     sensor_ = nullptr;
 }
 
-hcl::Status IMX678::init(const hcl_imx678_mode& mode) {
-    return hcl::StatusHelper::to_status(hcl_imx678_init(sensor_, &mode));
+hcl::Status IMX678::init(const hcl_imx678_mode& mode, std::uint8_t inck) {
+    return hcl::StatusHelper::to_status(hcl_imx678_init(sensor_, &mode, inck));
 }
 
 hcl::Status IMX678::start() {
