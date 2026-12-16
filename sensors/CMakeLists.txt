@@ -1,5 +1,2 @@
-option(HCL_BUILD_SENSORS "Build optional sensor drivers" ON)
+add_subdirectory(camera)
 
-if(HCL_BUILD_SENSORS)
-    add_subdirectory(camera)
-endif()
