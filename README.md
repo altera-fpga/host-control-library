@@ -21,7 +21,7 @@ The core library includes a transport abstraction, a register access layer, UDP 
 
 ## Build
 
-Default build:
+### Linux
 
 ```bash
 cmake -S . -B build
@@ -29,7 +29,25 @@ cmake --build build
 ctest --test-dir build
 ```
 
-Docker builds:
+### Windows 
+
+Install CMake 3.20 or newer and a MinGW-w64 toolchain with GCC/G++ supporting
+C++20 and `mingw32-make`. For example, install them with WinGet in PowerShell:
+
+```powershell
+winget install --id Kitware.CMake --exact --source winget
+winget install --id BrechtSanders.WinLibs.POSIX.UCRT --exact --source winget
+```
+
+Configure, build, and run the tests:
+
+```powershell
+cmake -S . -B build -G "MinGW Makefiles"
+cmake --build build
+ctest --test-dir build
+```
+
+### Docker
 
 ```bash
 docker build -t altera-host-control .
