@@ -15,8 +15,6 @@
  * limitations under the License.
  */
 
-#include "hcl/udp_register_transport.h"
-
 #ifdef _WIN32
 #include <winsock2.h>
 #include <ws2tcpip.h>
@@ -37,6 +35,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#include "hcl/udp_register_transport.h"
+
 
 enum {
     kProtocolMagic = 0x41434C4Bu,
@@ -129,8 +130,26 @@ static hcl_status_code validate_config(const hcl_udp_register_transport* transpo
 }
 
 #ifdef _WIN32
-static bool init_registry_lock(CRITICAL_SECTION* lock) {
-    return lock != NULL && InitializeCriticalSectionEx(lock, 0u, 0u) != 0;
+static INIT_ONCE winsock_init = INIT_ONCE_STATIC_INIT;
+static hcl_status_code winsock_init_status = HCL_STATUS_TRANSPORT_ERROR;
+
+static BOOL CALLBACK initialize_winsock(PINIT_ONCE init_once, PVOID parameter, PVOID* context) {
+    WSADATA data;
+    (void)init_once;
+    (void)parameter;
+    (void)context;
+
+    if (WSAStartup(MAKEWORD(2, 2), &data) == 0) {
+        winsock_init_status = HCL_STATUS_OK;
+    }
+    return TRUE;
+}
+
+static hcl_status_code ensure_winsock(void) {
+    if (!InitOnceExecuteOnce(&winsock_init, initialize_winsock, NULL, NULL)) {
+        return HCL_STATUS_TRANSPORT_ERROR;
+    }
+    return winsock_init_status;
 }
 #endif
 
