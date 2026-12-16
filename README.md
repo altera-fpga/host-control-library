@@ -51,7 +51,7 @@ Useful CMake options:
 Example: build core library, drivers, and sensors without tests:
 
 ```bash
-cmake -S . -B build -DACL_BUILD_TESTS=OFF -DACL_BUILD_DRIVERS=ON -DACL_BUILD_SENSORS=ON
+cmake -S . -B build -DHCL_BUILD_TESTS=OFF -DHCL_BUILD_DRIVERS=ON -DHCL_BUILD_SENSORS=ON
 cmake --build build
 ```
 
@@ -60,7 +60,7 @@ cmake --build build
 Enable bindings with:
 
 ```bash
-cmake -S . -B build -DACL_BUILD_PYTHON=ON -DACL_BUILD_DRIVERS=ON -DACL_BUILD_SENSORS=ON
+cmake -S . -B build -DHCL_BUILD_PYTHON=ON -DHCL_BUILD_DRIVERS=ON -DHCL_BUILD_SENSORS=ON
 cmake --build build
 ```
 
@@ -76,7 +76,7 @@ The Python package is split into a small core API and optional grouped namespace
 - `altera_host_control.sensors`: sensor drivers
 
 
-By default, install places the package in the selected interpreter's site-packages directory when available. You can override the install destination with `-DACL_PYTHON_INSTALL_PACKAGE_DIR=/path/to/site-packages/altera_host_control`.
+By default, install places the package in the selected interpreter's site-packages directory when available. You can override the install destination with `-DHCL_PYTHON_INSTALL_PACKAGE_DIR=/path/to/site-packages/altera_host_control`.
 
 ## UDP Protocol (v1)
 
